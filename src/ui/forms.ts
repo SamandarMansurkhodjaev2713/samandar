@@ -169,6 +169,7 @@ export class Forms {
       box = $('.ready')!;
     $('.msg', box)!.textContent = text;
     box.hidden = false;
+    document.dispatchEvent(new Event('brief'));
     this.sound.play('clap');
     box.scrollIntoView({ block: 'center', behavior: 'smooth' });
     $<HTMLElement>('[data-copy]', box)?.focus({ preventScroll: true });

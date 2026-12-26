@@ -13,7 +13,7 @@ export class Veil {
       new T.ShaderMaterial({
         glslVersion: T.GLSL3,
         transparent: true,
-        depthTest: false,
+        depthFunc: T.AlwaysDepth,
         depthWrite: false,
         vertexShader: `out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
         fragmentShader: /* glsl */ `
@@ -60,6 +60,8 @@ void main() {
   } else {
     float e = t < .5 ? smoothstep(.05, .46, t) : 1. - smoothstep(.56, 1., t); vec2 q = (p - vec2(.5, t < .5 ? .30 : .5)) * vec2(asp, 1.) * vec2(1., mix(2.4, 1., e)); float r = length(q), R = e * length(vec2(asp, 1.)) * 1.15; a = t < .5 ? smoothstep(R + .004, R - .004, r) : e; c = mix(vec3(.86, .19, .10), vec3(.42, .02, .012), smoothstep(.3, .62, t));
   }
+  // дверь и круг плотные: пишут глубину, и дымка сцены сквозь них не просвечивает
+  if ((k > 7.5 || (k > 3.5 && k < 4.5)) && a < .5) discard;
   o = vec4(c, a);
 }`,
         uniforms: { k: { value: 0 }, t: { value: 0 }, time: { value: 0 }, asp: { value: 1 }, paint: { value: new T.Vector3(1, 1, 1) } },
@@ -80,6 +82,7 @@ void main() {
     const k = kinds[cut] ?? 0,
       u = this.mesh.material.uniforms;
     this.mesh.visible = k > 0 && t > 0 && t < 1;
+    this.mesh.material.depthWrite = k === 8 || k === 4;
     u.k!.value = k;
     u.t!.value = t;
     u.time!.value = time;

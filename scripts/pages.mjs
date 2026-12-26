@@ -2,7 +2,8 @@
 //   node scripts/pages.mjs                                    адреса на http://localhost
 //   SITE_URL=https://пример.uz/папка node scripts/pages.mjs   настоящие адреса
 //   node scripts/pages.mjs --check                            то же и проверка текстов и ссылок
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import process, { argv, env, stdout } from 'node:process';
@@ -44,6 +45,16 @@ const context = (lang, path, og) => {
 export const ogFile = (lang, path) => `/og/${lang}${path.replace(/\/$|\.html$/, '').replaceAll('/', '-')}.jpg`;
 const picture = (lang, path) => [ogFile(lang, path), `/og/${lang}.jpg`].find((f) => existsSync(at('public', f)));
 
+/** Когда менялся текст страницы: сравниваем с прошлой сборкой, чтобы поиск видел честную дату, а не день выпуска. */
+const DATES = at('src', 'content', 'dates.json');
+const dates = existsSync(DATES) ? JSON.parse(readFileSync(DATES, 'utf8')) : {};
+const dated = (file, page) => {
+  const text = `${page.title}\n${page.description}\n${page.body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')}`,
+    hash = createHash('sha256').update(text).digest('hex').slice(0, 12);
+  if (dates[file]?.[0] !== hash) dates[file] = [hash, new Date().toISOString().slice(0, 10)];
+  return dates[file][1];
+};
+
 /** Все страницы одного языка в виде готового HTML. */
 export const render = async (lang) => {
   const { pages } = await load('src/pages/index.ts');
@@ -52,8 +63,10 @@ export const render = async (lang) => {
   return [home, ...pages].map((make) => {
     const { path } = make(context(lang, '/')),
       c = context(lang, path, picture(lang, path)),
-      page = make(c);
-    return { file: place(lang, path), lang, page, html: layout(page, c) };
+      page = make(c),
+      file = place(lang, path);
+    if (!page.hidden) c.date = dated(file, page);
+    return { file, lang, page, date: c.date, og: c.og, html: layout(page, c) };
   });
 };
 
@@ -63,10 +76,14 @@ const sitemap = (all) => {
     .map((p) => {
       const c = context(p.lang, p.page.path);
       const alt = ['ru', 'en'].map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${c.abs(p.page.path, l)}"/>`).join('');
-      return `<url><loc>${c.abs(p.page.path)}</loc>${alt}<xhtml:link rel="alternate" hreflang="x-default" href="${c.abs(p.page.path, 'ru')}"/></url>`;
+      return `<url><loc>${c.abs(p.page.path)}</loc>${alt}<xhtml:link rel="alternate" hreflang="x-default" href="${c.abs(p.page.path, 'ru')}"/><lastmod>${p.date}</lastmod>${p.og ? `<image:image><image:loc>${p.og}</image:loc></image:image>` : ''}</url>`;
     });
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join('\n')}\n</urlset>\n`;
 };
+
+/** Открыто всем. Роботы ответов и поиска ИИ названы по именам, чтобы разрешение читалось без догадок. */
+const ROBOTS = ['OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'Claude-SearchBot', 'Claude-User', 'ClaudeBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot', 'Applebot-Extended', 'Bingbot', 'YandexBot', 'CCBot'];
+const robots = () => `User-agent: *\nAllow: /\n\n${ROBOTS.map((r) => `User-agent: ${r}`).join('\n')}\nAllow: /\n\nSitemap: ${site()}/sitemap.xml\n`;
 
 const save = async (file, text) => {
   await mkdir(dirname(file), { recursive: true });
@@ -85,7 +102,8 @@ export const build = async () => {
   await save(list, JSON.stringify(now));
   const { llms, llmsFull } = await load('src/pages/llms.ts');
   await save(at('public', 'sitemap.xml'), sitemap(all));
-  await save(at('public', 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${site()}/sitemap.xml\n`);
+  await save(DATES, `${JSON.stringify(Object.fromEntries(Object.entries(dates).sort()), null, 2)}\n`);
+  await save(at('public', 'robots.txt'), robots());
   await save(at('public', 'llms.txt'), llms(context('ru', '/'), context('en', '/')));
   await save(at('public', 'llms-full.txt'), llmsFull(context('ru', '/'), context('en', '/')));
   return all;

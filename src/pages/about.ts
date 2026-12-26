@@ -2,7 +2,7 @@
 import { about, links, record } from '../content/site.ts';
 import type { Text } from '../content/text.ts';
 import { cta, end, out, plain, raw, say, telegram, top } from './html.ts';
-import { crumbs, person } from './schema.ts';
+import { crumbs } from './schema.ts';
 import type { Ctx, Page } from './types.ts';
 
 interface Track {
@@ -64,7 +64,7 @@ export const page = (c: Ctx): Page => {
       en: 'The person behind the products: what Samandar does, where he has worked, what he writes in and what he loves. With a summary for recruiters.',
     }),
     scene: 'about',
-    jsonld: [person(c), crumbs(c, [name, '/about/'])],
+    jsonld: [crumbs(c, [name, '/about/'])],
     body: `${top(c, {
       shot: 'about',
       h: { ru: 'Я Самандар. Делаю продукт от первой фразы до запуска', en: 'I’m Samandar. I take a product from first sentence to launch' },

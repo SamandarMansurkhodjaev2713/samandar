@@ -75,6 +75,8 @@ export const layout = (page: Page, c: Ctx): string => {
 <meta name="theme-color" content="#0a0a0c">
 ${head(page, c)}
 <link rel="icon" href="${c.file('/favicon.svg')}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${c.file('/icon-180.png')}">
+<link rel="manifest" href="${c.file('/site.webmanifest')}">
 <script>document.documentElement.className='js'</script>
 <link rel="stylesheet" href="/src/styles/site.css">
 <script type="module" src="/src/main.ts"></script>
@@ -110,7 +112,7 @@ ${page.path === '/' ? `<dl class="roll">${credits.map((x) => `<div${x.deed ? ` d
 <p class="fp" data-own="${r(outro.p)}" data-guest="${r(outro.pName)}">${t(outro.p)}</p>
 <p class="row">${cta(c, 'big')}<button class="ghost" type="button" data-act="again">${t(outro.again)}</button></p>
 <p class="fl">${telegram(c, 'l')}${out(c, links.github, { ru: 'GitHub', en: 'GitHub' }, 'l')}${out(c, links.linkedin, { ru: 'LinkedIn', en: 'LinkedIn' }, 'l')}</p>
-<p class="fl">${nav.map((n) => `<a href="${c.url(n.path)}">${t(n.label)}</a>`).join('')}</p>
+<p class="fl">${nav.map((n) => `<a href="${c.url(n.path)}">${t(n.label)}</a>`).join('')}<a href="${c.url('/privacy/')}">${t({ ru: 'Данные', en: 'Privacy' })}</a></p>
 <p class="fm">${t(me.name)}, ${t(me.role).toLowerCase()}. ${t(me.city)}</p>
 </div></div></footer>
 <p class="sr" role="status" id="live"></p>

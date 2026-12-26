@@ -184,7 +184,7 @@ export class Finale {
   push(i: number, power = 1, self = false) {
     if (this.state !== 'stand' || !this.blocks.length) return false;
     // нажали, пока камера ещё едет к титрам: толкнём, когда буквы будут видны
-    if (this.k < 0.5 && !this.w.still) {
+    if (this.k < 0.5) {
       this.due = 2.5;
       return true;
     }

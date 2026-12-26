@@ -5,6 +5,7 @@ import { INNER } from './world/inner.ts';
 import { Take } from './world/take.ts';
 import { World } from './world/world.ts';
 import { Bath } from './ui/bath.ts';
+import { Count } from './ui/count.ts';
 import { Cursor } from './ui/cursor.ts';
 import { deeds } from './ui/deeds.ts';
 import { $, $$, calm, fine, live, wait } from './ui/dom.ts';
@@ -68,7 +69,8 @@ export async function app(intro: Intro, plain: () => void) {
     names = new Map<string, string>(),
     vend = new Vend(sound),
     unbox = new Unbox(),
-    router = new Router(world);
+    router = new Router(world),
+    count = new Count();
   const sleeve = new Sleeve(world, sound);
   const ending = new Ending(world, sound, () => void again());
   const bath = new Bath(world, sound);
@@ -90,6 +92,7 @@ export async function app(intro: Intro, plain: () => void) {
     paint(id);
     navbar.at(id, document.body.dataset.path !== '/');
     if (id === 'faq') bath.enter();
+    count.scene(id);
     sound.at(id);
     if (film[id].lit !== 'none' && film[id].lit !== 'all' && Array.isArray(film[id].lit)) sound.play('lamp', 0.6);
     const cut = film[was].cut;
@@ -177,6 +180,7 @@ export async function app(intro: Intro, plain: () => void) {
   router.after = () => {
     menu.land();
     page();
+    count.page();
     head();
     void unbox.land();
   };
@@ -408,6 +412,9 @@ export async function app(intro: Intro, plain: () => void) {
   await intro.play(world, take, () => sound.play('lamp'));
   root.classList.remove('intro');
   root.classList.add('ready');
+  count.page();
+  // спрашиваем, когда человек уже осмотрелся
+  setTimeout(() => count.ask(), 15000);
   if (location.hash) {
     router.anchor(location.hash);
     // браузер мог прыгнуть к якорю раньше нас, тогда события прокрутки уже не будет

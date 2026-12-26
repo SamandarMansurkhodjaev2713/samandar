@@ -10,6 +10,7 @@ export const deeds = {
     const all = deeds.list();
     if (all.has(d)) return;
     sessionStorage.setItem(KEY, [...all.add(d)].join(' '));
+    document.dispatchEvent(new CustomEvent('deed', { detail: d }));
   },
   /** номер дубля: первый проход по сайту это 1 */
   take: () => Number(sessionStorage.getItem(TAKE) ?? 1),

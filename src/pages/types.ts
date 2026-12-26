@@ -19,6 +19,8 @@ export interface Ctx {
   swap: string;
   /** полный адрес картинки для соцсетей, если она лежит в public/og */
   og?: string | undefined;
+  /** когда менялся текст страницы, ГГГГ-ММ-ДД */
+  date?: string | undefined;
 }
 
 export interface Page {

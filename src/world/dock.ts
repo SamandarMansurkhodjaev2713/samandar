@@ -285,7 +285,7 @@ export class Dock {
     return r1.intersectBox(BOX, out) !== null && !!out.applyMatrix4(g.matrixWorld);
   }
 
-  /** here: сцена услуг на экране; h ход внутри неё; soon: гость уже подъезжает; pick: номер услуги страницы, 0 на главной. */
+  /** here: сцена услуг на экране; h ход внутри неё; pick: номер услуги страницы, 0 на главной. */
   update(dt: number, here: boolean, h: number, pick: number, ray: T.Ray, inside: boolean) {
     const k = this.kit;
     k.still = this.still;

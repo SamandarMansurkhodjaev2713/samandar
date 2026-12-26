@@ -1,14 +1,35 @@
 /** Разметка schema.org. Адреса полные, один и тот же человек везде под одним @id. */
 import type { Text } from '../content/text.ts';
-import { links, me } from '../content/site.ts';
+import { links, me, services } from '../content/site.ts';
 import type { Work } from '../content/works.ts';
-import type { Ctx } from './types.ts';
+import type { Ctx, Page } from './types.ts';
 
 const personId = (c: Ctx) => `${c.abs('/', 'ru')}#samandar`;
 const siteId = (c: Ctx) => `${c.abs('/', 'ru')}#site`;
 
+/** Один связный граф на страницу: человек, сайт, сама страница и то, о чём она. */
+export const graph = (page: Page, c: Ctx) => {
+  const here = c.abs(page.path),
+    kind: Record<string, string> = { '/about/': 'ProfilePage', '/contact/': 'ContactPage', '/works/': 'CollectionPage' };
+  const web = {
+    '@type': kind[page.path] ?? 'WebPage',
+    '@id': `${here}#page`,
+    url: here,
+    name: page.title,
+    description: page.description,
+    inLanguage: c.lang,
+    isPartOf: { '@id': siteId(c) },
+    author: { '@id': personId(c) },
+    [page.path === '/about/' || page.path === '/' ? 'mainEntity' : 'about']: { '@id': page.path.startsWith('/works/') && page.path !== '/works/' ? `${here}#work` : personId(c) },
+    ...(c.og ? { primaryImageOfPage: { '@type': 'ImageObject', url: c.og, width: 1200, height: 630 } } : {}),
+    ...(c.date ? { dateModified: c.date } : {}),
+  };
+  // контекст один на весь граф
+  const bare = (x: object) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== '@context'));
+  return script({ '@context': 'https://schema.org', '@graph': [person(c), website(c), web, ...page.jsonld.filter((x) => (x as { '@type'?: string })['@type'] !== 'Person').map(bare)] });
+};
+
 export const person = (c: Ctx) => ({
-  '@context': 'https://schema.org',
   '@type': 'Person',
   '@id': personId(c),
   name: me.name[c.lang],
@@ -16,21 +37,23 @@ export const person = (c: Ctx) => ({
   jobTitle: me.role[c.lang],
   description: me.brief[c.lang],
   url: c.abs('/'),
-  homeLocation: { '@type': 'City', name: me.city[c.lang] },
+  image: c.abs('/og/ru-about.jpg', 'ru'),
+  homeLocation: { '@type': 'City', name: me.city[c.lang], containedInPlace: { '@type': 'Country', name: c.lang === 'ru' ? 'Узбекистан' : 'Uzbekistan' } },
+  affiliation: { '@type': 'CollegeOrUniversity', name: 'IT Park University' },
   knowsLanguage: ['ru', 'uz', 'en'],
-  knowsAbout: ['TypeScript', 'React', 'Next.js', 'Three.js', 'Python', 'FastAPI', 'NestJS', 'PostgreSQL', 'Telegram', 'RAG'],
+  knowsAbout: [...services.map((x) => x.name[c.lang]), 'TypeScript', 'React', 'Next.js', 'Three.js', 'Python', 'FastAPI', 'NestJS', 'PostgreSQL', 'Telegram', 'RAG'],
   sameAs: [links.github, links.linkedin, links.telegram],
 });
 
 export const website = (c: Ctx) => ({
-  '@context': 'https://schema.org',
   '@type': 'WebSite',
   '@id': siteId(c),
   name: me.name[c.lang],
   description: me.brief[c.lang],
   url: c.abs('/'),
-  inLanguage: c.lang,
+  inLanguage: ['ru', 'en'],
   author: { '@id': personId(c) },
+  publisher: { '@id': personId(c) },
 });
 
 export const crumbs = (c: Ctx, ...way: [name: string, path: string][]) => ({
@@ -55,6 +78,7 @@ export const creative = (c: Ctx, w: Work) => {
     inLanguage: c.lang,
     creator: { '@type': 'Person', '@id': personId(c), name: me.name[c.lang] },
     isPartOf: { '@id': siteId(c) },
+    ...(c.og ? { image: c.og } : {}),
     ...(same.length ? { sameAs: same } : {}),
   };
 };
