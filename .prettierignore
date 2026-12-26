@@ -1,0 +1,11 @@
+dist
+web
+art
+lab
+public
+node_modules
+test-results
+playwright-report
+docs
+*.md
+src/styles/site.css

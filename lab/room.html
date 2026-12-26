@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>
+<script type="module">
+import * as T from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search), n = q.get('n') ?? 'smile', tx = q.get('t') ?? n;
+const r = new T.WebGLRenderer({ canvas: document.querySelector('canvas'), antialias: true }); r.setPixelRatio(+(q.get('d') ?? 1)); r.setSize(innerWidth, innerHeight, false); r.outputColorSpace = T.LinearSRGBColorSpace;
+const k = new KTX2Loader().setTranscoderPath('/basis/').detectSupport(r), g = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), s = new T.Scene();
+const [m, t] = await Promise.all([g.loadAsync(`/world/${n}.glb`), k.loadAsync(`/world/${tx}.ktx2`)]);
+t.colorSpace = T.NoColorSpace; t.anisotropy = 8;
+m.scene.traverse((o) => { if (o.isMesh) o.material = new T.MeshBasicMaterial({ map: t, toneMapped: false }); }); s.add(m.scene);
+const w = +(q.get('w') ?? 7.05), d = +(q.get('dist') ?? 6.6), c = new T.PerspectiveCamera(2 * Math.atan((w / (innerWidth / innerHeight)) / 2 / d) * 180 / Math.PI, innerWidth / innerHeight, .1, 100);
+c.position.set(.05 + +(q.get('x') ?? 0), 2.95 / 2 + +(q.get('y') ?? 0), d); if (q.get('x')) c.lookAt(.05, 1.47, -1.2);
+r.render(s, c); console.log('тип', t.format, r.info.render.triangles, r.info.render.calls); document.title = 'ok';
+</script>

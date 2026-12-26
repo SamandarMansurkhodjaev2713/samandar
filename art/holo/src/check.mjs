@@ -1,0 +1,18 @@
+// Проверка holo.glb, props.glb, bust.glb загрузчиком three без браузера: node check.mjs [папка с glb]
+import { readFileSync, existsSync } from 'node:fs'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url'
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+const packed = !!process.argv[2], here = dirname(fileURLToPath(import.meta.url)), dir = process.argv[2] ?? join(here, '..'), ref = JSON.parse(readFileSync(join(here, '../cache/ref.json'))); globalThis.self ??= globalThis; globalThis.ProgressEvent ??= class {}
+const load = (n) => { const b = readFileSync(join(dir, n)), l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); return l.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), '') }
+const g = await load('holo.glb'), root = g.scene, mix = new THREE.AnimationMixer(root), v = new THREE.Vector3(), w = new THREE.Vector3(); console.log('extras', JSON.stringify(g.asset.extras ?? {}), 'клипы', g.animations.map((a) => `${a.name} ${a.duration.toFixed(3)}`).join(', '))
+const at = (clip, t) => { mix.stopAllAction(); const a = mix.clipAction(g.animations.find((x) => x.name === clip)); a.reset().play(); mix.setTime(t); root.updateMatrixWorld(true) }, err = {}
+for (const tag of ['near', 'far']) {
+  // после сжатия порядок вершин другой, поэтому сверяем с ближайшей вершиной; высоту в покое сверяем так же
+  const n = root.getObjectByName('hero_' + tag), m = n.isMesh ? n : n.getObjectByProperty('isMesh', true), c = m.geometry.attributes.position.count, P = new Float32Array(c * 3)
+  for (const r of ref[tag]) { at(r.clip, r.t); m.skeleton.update(); if (packed) for (let k = 0; k < c; k++) m.getVertexPosition(k, v).applyMatrix4(m.matrixWorld).toArray(P, k * 3)
+    r.k.forEach((k, i) => { w.fromArray(r.p[i]); let e = Infinity; if (packed) for (let j = 0; j < c; j++) e = Math.min(e, Math.hypot(P[j * 3] - w.x, P[j * 3 + 1] - w.y, P[j * 3 + 2] - w.z)); else e = m.getVertexPosition(k, v).applyMatrix4(m.matrixWorld).distanceTo(w); (err[r.clip + ' ' + tag] ??= []).push(e * 1000) }) }
+  const h = m.geometry.attributes.uv1; let lo = 9, hi = -9; for (let k = 0; k < c; k++) { lo = Math.min(lo, h.getX(k)); hi = Math.max(hi, h.getX(k)) } console.log('hero_' + tag, 'высота в покое', lo.toFixed(4), hi.toFixed(4))
+}
+for (const [k, e] of Object.entries(err)) { e.sort((a, b) => a - b); console.log(k, 'ошибка мм: медиана', e[e.length >> 1].toFixed(2), '95%', e[(e.length * 0.95) | 0].toFixed(2), 'макс', e.at(-1).toFixed(2)) }
+const p = await load('props.glb'), sock = (r, n) => { at(r.clip, r.t); return root.getObjectByName(n).getWorldPosition(v).distanceTo(w.fromArray(r.p)) * 1000 }; console.log('крепления, мм:', 'socket_lap', sock(ref.lap, 'socket_lap').toFixed(2), 'socket_boom', sock(ref.boom, 'socket_boom').toFixed(2), 'cam_grip_R', sock(ref.cam, 'cam_grip_R').toFixed(2))
+at('boom', ref.boom.t); root.getObjectByName('socket_boom').add(p.scene.getObjectByName('boom')); root.updateMatrixWorld(true); v.set(0, 0, 2).applyMatrix4(root.getObjectByName('boom').matrixWorld); console.log('удочка в 2 м от хвата, мм:', (v.distanceTo(w.fromArray(ref.boom.far)) * 1000).toFixed(2))
+const list = async (n) => { const f = n === 'holo.glb' ? g : await load(n); f.scene.traverse((o) => { if (o.isMesh) console.log(n, o.name, 'вершин', o.geometry.attributes.position.count, 'треугольников', o.geometry.index.count / 3, Object.keys(o.geometry.attributes).join(' '), o.material.name) }) }; await list('holo.glb'); await list('props.glb'); if (existsSync(join(dir, 'bust.glb'))) await list('bust.glb')

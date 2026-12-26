@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>
+<script type="module">
+// Проверка предметов: obj.html?n=obj_machine&cam=x,y,z&to=x,y,z&w=36&lens=32&sh=0,0&tex=1&set=flap:rx:-62;k5:y:-.002&hide=glass (координаты Blender, метры)
+import * as T from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search), v = (k, d) => (q.get(k) ?? d).split(',').map(Number), B = (a) => new T.Vector3(a[0], a[2], -a[1]);
+const r = new T.WebGLRenderer({ canvas: document.querySelector('canvas'), antialias: true }); r.setPixelRatio(+(q.get('d') ?? 1)); r.setSize(innerWidth, innerHeight, false); r.outputColorSpace = T.LinearSRGBColorSpace; r.setClearColor(q.get('bg') ? '#' + q.get('bg') : '#000');
+const k = new KTX2Loader().setTranscoderPath('/basis/').detectSupport(r), g = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), s = new T.Scene();
+const load = async (n, at) => {
+  const raw = q.get('raw'), m = await g.loadAsync(raw ? `/art/out/${n}.glb` : `/world/${n}.glb`); let t = null;
+  if (q.get('tex') === 'png') { t = await new T.TextureLoader().loadAsync(`/art/out/${n}.png`); t.flipY = false; } else if (!q.get('mode')) t = await k.loadAsync(`/world/${(q.get('t') ?? n) + (q.get('small') ? '.s' : '')}.ktx2`);
+  const lab = n === 'obj_deck' && !q.get('mode') ? await new T.TextureLoader().loadAsync('/art/out/obj_label.png').catch(() => null) : null; if (lab) { lab.flipY = false; lab.colorSpace = T.NoColorSpace; lab.anisotropy = 8; }
+  if (t) { t.colorSpace = T.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = q.get('tex') === 'png'; }
+  let tris = 0; const hide = (q.get('hide') ?? '').split(';'), only = q.get('only')?.split(';');
+  m.scene.traverse((o) => { if (!o.isMesh) return; let top = o; while (top.parent && top.parent !== m.scene) top = top.parent; const name = top.name, mt = o.material.name; tris += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3;
+    if (q.get('mode') === 'normal') o.material = new T.MeshNormalMaterial(); else if (q.get('mode') === 'part') { let h = 7; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 997; o.material = new T.MeshLambertMaterial({ color: new T.Color().setHSL(h / 997, .6, .55) }); }
+    else if (mt.includes('film')) o.material = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcColorFactor });
+    else if (mt.includes('beam')) o.visible = false; else if (mt.includes('plain')) o.material = new T.MeshBasicMaterial({ color: '#1a0f0a' }); else o.material = new T.MeshBasicMaterial(name === 'disc' ? { color: '#0b0908' } : { map: name === 'label' && lab ? lab : t, vertexColors: !!o.geometry.attributes.color });
+    if (hide.includes(name) || (only && !only.some((a) => name.startsWith(a)))) o.visible = false; });
+  for (const e of (q.get('set') ?? '').split(';').filter(Boolean)) { const [n2, a, x] = e.split(':'), o = m.scene.getObjectByName(n2); if (!o) { console.log('нет узла', n2); continue; } const f = (+x * Math.PI) / 180; if (a === 'rx') o.rotateX(f); else if (a === 'ry') o.rotateZ(-f); else if (a === 'rz') o.rotateY(f); else if (a === 'x') o.position.x += +x; else if (a === 'y') o.position.z -= +x; else if (a === 'z') o.position.y += +x; }
+  m.scene.position.copy(B(at)); s.add(m.scene); console.log(n, 'треугольников', tris, 'узлов', m.scene.children.length);
+};
+const L = q.get('n').split(';'); for (const e of L) { const [n, at] = e.split('@'); await load(n, at ? at.split('_').map(Number) : [0, 0, 0]); }
+if (q.get('mode') === 'part') { const a = new T.DirectionalLight('#fff', 2.6); a.position.set(-1, 2, 2); s.add(a, new T.AmbientLight('#fff', .9)); }
+const lens = +(q.get('lens') ?? 32), asp = innerWidth / innerHeight, tall = q.get('fit') === 'v', c = new T.PerspectiveCamera(2 * Math.atan(tall ? 18 / lens : 18 / lens / asp) * 180 / Math.PI, asp, .01, 200); c.position.copy(B(v('cam', '0,-5,1'))); c.lookAt(B(v('to', '0,0,1')));
+const sh = v('sh', '0,0'); c.updateProjectionMatrix(); const f = tall ? 1 / asp : 1, h = tall ? 1 : asp; c.projectionMatrix.elements[8] += 2 * sh[0] * f; c.projectionMatrix.elements[9] += 2 * sh[1] * h; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+r.render(s, c); r.render(s, c); console.log('вызовов', r.info.render.calls); document.title = 'ok';
+</script>

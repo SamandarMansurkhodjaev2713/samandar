@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>
+<script type="module">
+// Лаборатория павильона. ?s=сцена (см. pav.js) &d=плотность
+import * as T from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { scenes, tone } from './pav.js';
+const q = new URLSearchParams(location.search), r = new T.WebGLRenderer({ canvas: document.querySelector('canvas'), antialias: true });
+r.setPixelRatio(+(q.get('d') ?? 1)); r.setSize(innerWidth, innerHeight, false); r.outputColorSpace = T.LinearSRGBColorSpace; r.setClearColor(0x000000);
+const k = new KTX2Loader().setTranscoderPath('/basis/').detectSupport(r), g = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), S = new T.Scene(), c = new T.PerspectiveCamera(40, innerWidth / innerHeight, .1, 200);
+const has = async (u) => (await fetch(u, { method: 'HEAD' })).headers.get('content-type')?.includes('html') === false;
+const model = async (n) => (await g.loadAsync((await has(`/world/${n}.glb`)) && !q.get('raw') ? `/world/${n}.glb` : `/art/out/${n}.glb`)).scene;
+const tex = async (n, rep) => { if (!(await has(`/world/${n}.ktx2`))) return null; const t = await k.loadAsync(`/world/${n}.ktx2`); t.colorSpace = T.NoColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+await tone(T); await scenes[q.get('s')]({ T, r, S, c, q, model, tex });
+document.title = 'ok';
+</script>

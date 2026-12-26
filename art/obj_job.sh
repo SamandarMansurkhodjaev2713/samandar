@@ -1,0 +1,3 @@
+#!/bin/bash
+# obj_job.sh Blender <список>: место в очереди занимаем заранее, а что печь, читаем в момент запуска. Строка списка: сценарий.py {json} {json}...
+cd "$(dirname "$0")"; while read -r s rest; do [ -z "$s" ] && continue; eval "LOG=job_${s%.py} ./obj_bake.sh Blender $s $rest" > /dev/null; done < "$2"; date +%T

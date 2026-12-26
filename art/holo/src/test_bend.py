@@ -1,0 +1,15 @@
+"""Проверка весов: покой, цвет костей, сгибы на 100 градусов."""
+import sys, numpy as np; from rig import *; import look
+d = np.load(os.path.join(CACHE, 'near.npz')); p, f, n = d['p'].astype(float), d['f'], d['n'].astype(float); W = smooth(weights(p), f, 4); i4, w4 = top4(W); W4 = np.zeros_like(W); np.put_along_axis(W4, i4, w4, 1); h = lineheight(p, f); np.savez(os.path.join(CACHE, 'w.npz'), W=W4)
+import phones; q, tri, hn, hm = phones.build(); fr = phones.build(**phones.FAR); print('дальние', len(fr[1])); print('наушники', len(q), len(tri), 'кость на вершину', (w4 > 0).sum(1).mean().round(2))
+rs = np.random.RandomState(4); pal = rs.rand(len(NAMES), 3) * .8 + .2; col = W4 @ pal; G = {'feet': (REST['foot_R'], REST['foot_L'])}; red = (1., .16, .07)
+def pose(hands=None, **k):
+    Q, X = solve(k.pop('P', P0), hands=hands or (REST['hand_R'], REST['hand_L']), feet=k.pop('feet', G['feet']), **k); v, m = skin(p, W4, Q, X, n); b = IDX['head']; pq = (q - R0[b]) @ Q[b].T + X[b]; return v, m, pq, hn @ Q[b].T
+def pic(ps, az, mode='lines', c=(0, 0, .93), sp=2.0, wd=270, ht=430): v, m, pq, pn = ps; return look.shot([(v, f, m, h, col), (pq, tri, pn, None, red)], wd, ht, az, 6, np.array(c), sp, mode)
+sR, sL = REST['upperarm_R'], REST['upperarm_L']; a = np.radians(100); down = lambda s, S: REST['upperarm' + S] + A(0, .0, -.295)
+r = pose(); el = (tuple(sR + A(.02, 0, -.295) + .262 * A(0, np.sin(a), -np.cos(a))), tuple(sL + A(-.02, 0, -.295) + .262 * A(0, np.sin(a), -np.cos(a)))); bent = pose(el, poles=((.05, -1, -.2), (-.05, -1, -.2)))
+up = pose((tuple(sR + A(.10, .12, .50)), tuple(sL + A(-.10, .12, .50))), poles=((1, .1, -.2), (-1, .1, -.2)), clav=((.42, 0), (.42, 0)))
+kn = pose(P=A(0, -.05, .60), feet=(A(.13, .33, .09), A(-.13, .33, .09))); one = pose(feet=(A(.12, .02, .09), A(-.13, -.10, .52)), ftoe=((.12, 1, 0), (-.12, .3, -1)))
+nod = pose(head=rot((1, 0, 0), -.75), chest=rot((1, 0, 0), -.35)); turn = pose(head=rot((0, 0, 1), .9) @ rot((1, 0, 0), .3), chest=rot((0, 0, 1), .25)); fist = pose((tuple(sR + A(.1, .38, -.15)), tuple(sL + A(-.1, .38, -.15))), curl=((1.25, 1.3), (1.25, 1.3)), thumb=(.6, .6))
+look.sheet([[pic(r, 0), pic(r, 35, 'weights'), pic(r, 180, 'weights'), pic(r, 90), pic(bent, 0), pic(bent, 60), pic(bent, 200)], [pic(up, 0), pic(up, 150), pic(kn, 40), pic(kn, 90), pic(one, 90), pic(nod, 70), pic(turn, 10)]], os.path.join(HERE, '..', 'probe', 'bend.png'))
+c = lambda S, d=(0, 0, 0): tuple(REST['upperarm' + S] + A(*d)); look.sheet([[pic(bent, 60, 'clay', (.17, .1, 1.2), .55, 300, 330), pic(bent, 100, 'clay', (.17, .1, 1.2), .55, 300, 330), pic(up, 20, 'clay', (.17, 0, 1.5), .7, 300, 330), pic(up, 160, 'clay', (.17, 0, 1.5), .7, 300, 330), pic(kn, 90, 'clay', (.1, .2, .4), .85, 300, 330), pic(nod, 80, 'clay', (0, .1, 1.55), .6, 300, 330)], [pic(fist, 60, 'clay', (.27, .4, 1.27), .3, 300, 330), pic(fist, 0, 'clay', (.27, .4, 1.27), .3, 300, 330), pic(r, 30, 'clay', (.6, .06, .93), .3, 300, 330), pic(r, 0, 'clay', (0, .05, 1.70), .4, 300, 330), pic(r, 75, 'lines', (0, .05, 1.70), .4, 300, 330), pic(r, 25, 'lines', (0, .05, 1.70), .4, 300, 330)]], os.path.join(HERE, '..', 'probe', 'joints.png'))

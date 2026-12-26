@@ -1,0 +1,21 @@
+node_modules
+dist
+test-results
+playwright-report
+.DS_Store
+__pycache__/
+*.blend1
+*.tmp.*
+.env*
+
+# собирает scripts/pages.mjs
+web
+public/sitemap.xml
+public/robots.txt
+public/llms.txt
+public/llms-full.txt
+
+# промежуточный свет и пробы Blender, в сайт идёт public/world
+art/out
+art/holo/cache
+art/holo/probe

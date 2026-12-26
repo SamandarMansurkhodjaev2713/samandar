@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#000}canvas{position:fixed;inset:0;width:100vw;height:100vh}section{height:200vh}</style><canvas></canvas><main></main>
+<script type="module">
+import { World } from '/src/world/world.ts';
+const q = new URLSearchParams(location.search), phone = innerWidth < innerHeight, ids = ['hero','roof','house','smile','button','meeting','vr','softly','klawis','photo','wash','board','machine','crew','services','steps','about','faq','yours','foot'];
+document.querySelector('main').innerHTML = ids.map((i) => `<section data-scene="${i}"></section>`).join('');
+const w = new World(document.querySelector('canvas'), '/', { phone, tall: phone, dpr: +(q.get('d') ?? 1), samples: 4, mirror: phone ? 512 : 1024, steps: phone ? 12 : 24 }); window.w = w;
+const pump = setInterval(() => w.assets.pump(), 8); w.flaps.text([['45+','продуктов'],['154','экрана в одной системе'],['220','виртуальных камер'],['1','человек']]); await w.start('SAMANDAR'); await Promise.all([w.people(), w.pavilion.house(), w.pavilion.set()]); w.resize(innerWidth, innerHeight);
+w.track.measure([...document.querySelectorAll('section')].map((el) => ({ id: el.dataset.scene, el })), innerHeight);
+for (const r of (q.get('rooms') ?? 'smile').split(/[ +,]/)) await w.house.load(r).catch((e) => console.log('нет комнаты', r, e.message));
+clearInterval(pump); w.power.lamp = w.power.wash = 1; w.fade = 0;
+const s = w.track.stops.find((s) => s.id === (q.get('s') ?? 'hero')), n = w.track.stops[w.track.stops.indexOf(s) + 1];
+const y = q.get('t') ? s.b + (n.a - s.b) * +q.get('t') : s.a + (s.b - s.a) * +(q.get('h') ?? .3);
+if (q.get('p')) { [w.pointer.x, w.pointer.y] = q.get('p').split(',').map(Number); w.pointer.inside = true; }
+w.scroll(y, true); for (let i = 0; i < 90; i++) { w.frame(1 / 60); await 0; }
+const e = w.gl.renderer.info.render; console.log('тип', q.get('s'), 'вызовов', e.calls, 'треугольников', e.triangles, 'ошибка', w.gl.renderer.getContext().getError());
+document.title = 'ok'; if (q.get('live')) { let l = performance.now(); (function f(t) { w.frame((t - l) / 1000 || .016); l = t; requestAnimationFrame(f); })(l); }
+</script>
